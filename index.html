@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mock Test Professional</title>
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathlive"></script>
+
+    <style>
+        :root {
+            --primary: #248bcf;
+            --success: #28a745;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #333;
+            --border: #e0e0e0;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px 10px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+        h3 { text-align:center;color:var(--primary);margin-bottom:25px;font-size:24px;}
+        .q-row {display:flex;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);gap:15px;}
+        .q-num {font-weight:bold;min-width:30px;color:#666;}
+        .options-container {display:flex;flex-wrap:wrap;gap:8px;}
+        .opt-btn {min-width:40px;height:40px;border:2px solid var(--border);border-radius:8px;background:white;cursor:pointer;font-weight:600;}
+        .opt-btn.active {background:var(--primary);color:white;border-color:var(--primary);transform:scale(1.05);}
+        math-field {width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:#fafafa;font-size:18px;}
+        .submit-btn {width:100%;padding:16px;background:var(--success);color:white;border:none;border-radius:12px;font-size:18px;font-weight:bold;margin-top:30px;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>Mock Test Javoblarini belgilang</h3>
+    <div id="test-form"></div>
+    <button class="submit-btn" onclick="sendToBot()">Javoblarni yuborish</button>
+</div>
+
+<script>
+    let tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const form = document.getElementById('test-form');
+
+    // 1–32 (A B C D)
+    for(let i=1; i<=32; i++) createMCQ(i, ['A','B','C','D']);
+
+    // 33–35 (A B C D E F)
+    for(let i=33; i<=35; i++) createMCQ(i, ['A','B','C','D','E','F']);
+
+    // 36–45 (har biri a va b yozma)
+    for(let i=36; i<=45; i++) createDoubleMathInput(i);
+
+
+    function createMCQ(num, options) {
+        let div = document.createElement('div');
+        div.className='q-row';
+        let html=`<span class="q-num">${num}.</span><div class="options-container" id="q${num}">`;
+        options.forEach(opt=>{
+            html+=`<button class="opt-btn" onclick="selectOpt(this,${num})">${opt}</button>`;
+        });
+        html+=`</div>`;
+        div.innerHTML=html;
+        form.appendChild(div);
+    }
+
+    function selectOpt(btn,num){
+        let parent=document.getElementById(`q${num}`);
+        Array.from(parent.children).forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function createDoubleMathInput(num){
+        let div=document.createElement('div');
+        div.className='q-row';
+        div.style.flexDirection='column';
+        div.innerHTML=`
+            <span class="q-num">${num}. a) Javob:</span>
+            <math-field id="q${num}a" virtual-keyboard-mode="onfocus"></math-field>
+            <span class="q-num">${num}. b) Javob:</span>
+            <math-field id="q${num}b" virtual-keyboard-mode="onfocus"></math-field>`;
+        form.appendChild(div);
+    }
+
+    function sendToBot(){
+        let results={};
+
+        // 1–35 test
+        for(let i=1;i<=35;i++){
+            let el=document.getElementById(`q${i}`);
+            let active=el.querySelector('.active');
+            results[i]=active?active.innerText:"";
+        }
+
+        // 36–45 a va b
+        for(let i=36;i<=45;i++){
+            results[`${i}a`]=document.getElementById(`q${i}a`).getValue("latex");
+            results[`${i}b`]=document.getElementById(`q${i}b`).getValue("latex");
+        }
+
+        tg.sendData(JSON.stringify(results));
+        tg.close();
+    }
+</script>
+
+</body>
+</html>
